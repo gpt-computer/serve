@@ -114,7 +114,7 @@ clean_python_cache: ## remove Python cache files
 	find . -type f -name '*.py[cod]' -exec rm -f {} +
 	find . -type f -name '*~' -exec rm -f {} +
 	$(call CLEAR_DIRS,.pytest_cache .mypy_cache .ruff_cache htmlcov cover)
-	rm -f .darglint .coverage coverage.xml
+	rm -f .coverage coverage.xml
 	@echo "$(GREEN)Python cache cleaned.$(NC)"
 
 clean_build: ## remove build distributions and egg-info
@@ -214,12 +214,13 @@ install_local: build ## install the freshly built wheel locally
 
 verify-dist: build ## clean-environment check: build sdist+wheel, install wheel into a fresh venv, smoke-test imports
 	@echo 'Verifying distributions in a clean environment...'
-	@tmp_dir=$$(mktemp -d); \
-	uv venv $$tmp_dir/venv --seed; \
-	uv pip install --python $$tmp_dir/venv/bin/python --quiet $$([ -n "$$PIP_INDEX_URL" ] && echo "--index-url $$PIP_INDEX_URL") dist/*.whl; \
-	$$tmp_dir/venv/bin/python -c "import gptc; print('gptc', gptc.__version__)"; \
-	$$tmp_dir/venv/bin/python -c "import jraft; print('jraft ok')"; \
-	rm -rf $$tmp_dir; \
+	@set -e; \
+	tmp_dir=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp_dir"' EXIT; \
+	uv venv "$$tmp_dir/venv" --seed; \
+	"$$tmp_dir/venv/bin/python" -m pip install --quiet dist/*.whl; \
+	"$$tmp_dir/venv/bin/python" -I -c "import gptc; print('gptc', gptc.__version__)"; \
+	"$$tmp_dir/venv/bin/python" -I -c "import jraft; print('jraft ok')"; \
 	echo "$(GREEN)Distribution verification passed.$(NC)"
 
 ######################
